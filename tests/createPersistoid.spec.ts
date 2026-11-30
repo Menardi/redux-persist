@@ -42,7 +42,7 @@ describe('createPersistoid', () => {
 
     expect(setItemSpy.calledOnce).toBe(true);
     // The transform should have turned 5 into 50
-    expect(setItemSpy.firstCall.args[1]).toBe('{"count":"50"}');
+    expect(setItemSpy.firstCall.args[1]).toBe('{"count":50}');
   });
 
   it('does not write key to storage if a transform fails, but still writes successful keys', () => {
@@ -64,7 +64,7 @@ describe('createPersistoid', () => {
     expect(() => clock.tick(1)).toThrow('transform error');
     // The failed 'count' key is not written, but 'name' still gets persisted
     expect(setItemSpy.calledOnce).toBe(true);
-    expect(setItemSpy.firstCall.args[1]).toBe('{"name":"\\"ALICE\\""}');
+    expect(setItemSpy.firstCall.args[1]).toBe('{"name":"ALICE"}');
   });
 
   it('throws an error if serialization fails for a key', () => {
@@ -73,5 +73,22 @@ describe('createPersistoid', () => {
     update({ a: 1n });
     expect(() => clock.tick(1)).toThrow('BigInt');
     expect(setItemSpy.called).toBe(false);
+  });
+
+  it('skips keys whose values cannot be serialized to JSON', () => {
+    const { update } = createPersistoid(config);
+
+    update({ fn: () => {}, a: 1 });
+    clock.tick(1);
+    expect(setItemSpy.firstCall.args[1]).toBe('{"a":1}');
+  });
+
+  it('only writes valid JSON for keys which need escaping', () => {
+    const { update } = createPersistoid(config);
+    const state = { 'say "hi"': 'back\\slash', 'line\nbreak': { x: '"' } };
+
+    update(state);
+    clock.tick(1);
+    expect(JSON.parse(setItemSpy.firstCall.args[1])).toEqual(state);
   });
 });

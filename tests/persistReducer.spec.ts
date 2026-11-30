@@ -2,6 +2,7 @@ import { spy, type SinonSpy } from 'sinon';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { PERSIST, REHYDRATE } from '../src/constants';
+import createMigrate from '../src/createMigrate';
 import persistReducer from '../src/persistReducer';
 import { createInMemoryStorage } from './utils/inMemoryStorage';
 import sleep from './utils/sleep';
@@ -98,7 +99,7 @@ describe('persistReducer', () => {
   it('does not rehydrate on migration error and calls onError', async () => {
     const storage = createInMemoryStorage();
     // Pre-populate storage so getStoredState returns data
-    await storage.setItem('persist:persist-reducer-migrate-test', JSON.stringify({ foo: '"bar"' }));
+    await storage.setItem('persist:persist-reducer-migrate-test', JSON.stringify({ foo: 'bar', _persist: { version: 1, rehydrated: true } }));
     const onError = spy();
     const migrateConfig = {
       key: 'persist-reducer-migrate-test',
@@ -113,6 +114,29 @@ describe('persistReducer', () => {
     expect(rehydrate.callCount).toBe(0);
     expect(onError.callCount).toBe(1);
     expect(onError.firstCall.args[0].message).toBe('migration failed');
+  });
+
+  it('does not rerun migrations or write when legacy _persist has no valid version', async () => {
+    const storage = createInMemoryStorage();
+    const stored = JSON.stringify({ count: JSON.stringify(5), _persist: JSON.stringify('encoded') });
+    await storage.setItem('persist:legacy-version-test', stored);
+    const onError = spy();
+    const migration = spy((state: any) => ({ ...state, count: state.count + 1 }));
+    const legacyConfig = {
+      key: 'legacy-version-test',
+      version: 2,
+      storage,
+      onError,
+      migrate: createMigrate({ 1: migration, 2: migration }),
+    };
+    const persistedReducer = persistReducer(legacyConfig, (state: any = { count: 0 }) => state);
+    persistedReducer(undefined, { type: PERSIST, register, rehydrate });
+    await sleep(10);
+    expect(migration.called).toBe(false);
+    expect(rehydrate.callCount).toBe(0);
+    expect(onError.callCount).toBe(1);
+    expect(onError.firstCall.args[0].message).toContain('Stored _persist has no valid version');
+    expect(await storage.getItem('persist:legacy-version-test')).toBe(stored);
   });
 
   describe('rehydrationDepthLimit', () => {
@@ -132,7 +156,7 @@ describe('persistReducer', () => {
       [3, 3],
     ])('reconciles with depth limit %s -> %s', async (rehydrationDepthLimit, expectedDepth) => {
       const storage = createInMemoryStorage();
-      await storage.setItem('persist:depth-test', JSON.stringify({ count: '"5"' }));
+      await storage.setItem('persist:depth-test', JSON.stringify({ count: 5, _persist: { version: 1, rehydrated: true } }));
       const testConfig = { key: 'depth-test', version: 1, storage, rehydrationDepthLimit };
 
       const persistedReducer = persistReducer(testConfig, baseReducer);
@@ -144,14 +168,14 @@ describe('persistReducer', () => {
 
       expect(autoMergeSpy).toHaveBeenCalledOnce();
       expect(autoMergeSpy.mock.calls[0][3]).toBe(expectedDepth);
-      expect(rehydratedState.count).toBe('5');
+      expect(rehydratedState.count).toBe(5);
     });
 
     it('deeply merges nested stored state by default', async () => {
       const initialState = { settings: { display: { theme: { name: 'light', contrast: 'normal' }, zoom: 1 } } };
       const storage = createInMemoryStorage();
       const stored = { display: { theme: { name: 'dark' } } };
-      await storage.setItem('persist:depth-deep', JSON.stringify({ settings: JSON.stringify(stored) }));
+      await storage.setItem('persist:depth-deep', JSON.stringify({ settings: stored, _persist: { version: 1, rehydrated: true } }));
       const testConfig = { key: 'depth-deep', version: 1, storage };
 
       const persistedReducer = persistReducer(testConfig, (state: any = initialState) => state);

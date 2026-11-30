@@ -35,8 +35,8 @@ describe('createPersistoid', () => {
     update({ a: 2 });
     clock.tick(1);
     expect(setItemSpy.calledTwice).toBe(true);
-    expect(setItemSpy.withArgs('persist:persist-reducer-test', '{"a":"1"}').calledOnce).toBe(true);
-    expect(setItemSpy.withArgs('persist:persist-reducer-test', '{"a":"2"}').calledOnce).toBe(true);
+    expect(setItemSpy.withArgs('persist:persist-reducer-test', '{"a":1}').calledOnce).toBe(true);
+    expect(setItemSpy.withArgs('persist:persist-reducer-test', '{"a":2}').calledOnce).toBe(true);
   });
 
   it('does not update unchanged state', () => {
@@ -47,7 +47,7 @@ describe('createPersistoid', () => {
     update({ a: undefined, b: 1 });
     clock.tick(1);
     expect(setItemSpy.calledOnce).toBe(true);
-    expect(setItemSpy.withArgs('persist:persist-reducer-test', '{"b":"1"}').calledOnce).toBe(true);
+    expect(setItemSpy.withArgs('persist:persist-reducer-test', '{"b":1}').calledOnce).toBe(true);
   });
 
   it('updates removed keys', () => {
@@ -57,7 +57,7 @@ describe('createPersistoid', () => {
     update({ a: undefined, b: undefined });
     clock.tick(1);
     expect(setItemSpy.calledTwice).toBe(true);
-    expect(setItemSpy.withArgs('persist:persist-reducer-test', '{"b":"1"}').calledOnce).toBe(true);
+    expect(setItemSpy.withArgs('persist:persist-reducer-test', '{"b":1}').calledOnce).toBe(true);
     expect(setItemSpy.withArgs('persist:persist-reducer-test', '{}').calledOnce).toBe(true);
   });
 

@@ -33,7 +33,7 @@ describe('allowlist / blocklist', () => {
     expect(setItemSpy.callCount).toBe(1);
     expect(setItemSpy.getCall(0).args).toEqual([
       'persist:allowblock-test',
-      '{"a":"1","b":"2","c":"3"}',
+      '{"a":1,"b":2,"c":3}',
     ]);
   });
 
@@ -47,7 +47,7 @@ describe('allowlist / blocklist', () => {
     expect(setItemSpy.callCount).toBe(1);
     expect(setItemSpy.getCall(0).args).toEqual([
       'persist:allowblock-test',
-      '{"a":"1","c":"3"}',
+      '{"a":1,"c":3}',
     ]);
   });
 
@@ -61,7 +61,20 @@ describe('allowlist / blocklist', () => {
     expect(setItemSpy.callCount).toBe(1);
     expect(setItemSpy.getCall(0).args).toEqual([
       'persist:allowblock-test',
-      '{"b":"2"}',
+      '{"b":2}',
+    ]);
+  });
+
+  it('always persists _persist, even if it is on the blocklist', () => {
+    const { update } = createPersistoid({
+      ...config,
+      blocklist: ['_persist'],
+    });
+    update({ a: 1, _persist: { version: 1, rehydrated: true } });
+    clock.tick(1);
+    expect(setItemSpy.getCall(0).args).toEqual([
+      'persist:allowblock-test',
+      '{"a":1,"_persist":{"version":1,"rehydrated":true}}',
     ]);
   });
 });

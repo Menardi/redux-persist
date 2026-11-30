@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { runTransforms } from '../src/transforms';
+import { createTransform, runTransforms } from '../src/transforms';
 
 type TestState = {
   counter: number;
@@ -96,5 +96,26 @@ describe('runTransform', () => {
     });
 
     expect(result).toBe(16);
+  });
+});
+
+describe('_persist', () => {
+  it('is never transformed', () => {
+    const transforms = [
+      { reducerName: '_persist', onBeforePersist: () => 'encrypted', onBeforeRehydrate: () => 'decrypted' },
+    ];
+    const _persist = { version: 1, rehydrated: true };
+
+    expect(runTransforms({ allTransforms: transforms, reducerName: '_persist', direction: 'beforePersist', state: _persist }))
+      .toBe(_persist);
+    expect(runTransforms({ allTransforms: transforms, reducerName: '_persist', direction: 'beforeHydrate', state: _persist }))
+      .toBe(_persist);
+  });
+
+  it('cannot be passed to createTransform', () => {
+    expect(() => {
+      // @ts-expect-error _persist is excluded from the allowed reducer names
+      createTransform<{ _persist: object }, '_persist'>({ reducerName: '_persist', onBeforePersist: s => s });
+    }).toThrow('Transforms cannot be applied to _persist');
   });
 });

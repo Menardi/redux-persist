@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking**: Stored state is now written as plain JSON, instead of JSON containing a separately serialized string for each reducer key. This makes writes and reads faster and stored data around 20% smaller
+  - Data stored in the old format is still read, and is rewritten in the new format on the next write
+  - Code which reads the stored data directly (outside of this library) will need to be updated
+  - Once data is written in the new format, earlier versions cannot read it, so downgrading is not supported
+
+### Removed
+
+- **Breaking**: `createPersistoid`, `getStoredState` and the `Persistoid` type are no longer exported, as they are internal to `persistReducer`
+- **Breaking**: `_persist` can no longer be blocklisted or have transforms applied to it
+  - This key is for internal use, so removing these options helps prevent accidental breaking of persistence
+
 ## [9.0.0] - 2026-11-14
 
 ### Changed

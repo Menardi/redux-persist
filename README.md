@@ -14,7 +14,7 @@ I use this fork for my mobile apps, so my main goal is to ensure it stores data 
 - Stored state is deeply merged into your initial state by default, so new keys you add to your initial state with default values work as expected
 - Support for Redux v5 and @reduxjs/toolkit
 
-### Breaking changes from redux-persist v6
+### Key breaking changes from redux-persist v6
 
 1. The `stateReconciler` config option has been removed, and replaced with `rehydrationDepthLimit`
     - `stateReconciler: autoMergeLevel1` -> `rehydrationDepthLimit: 1`
@@ -33,6 +33,11 @@ I use this fork for my mobile apps, so my main goal is to ensure it stores data 
     - `createTransform(in, out, { whitelist: ['myReducer'] })` -> `createTransform({ reducerName: 'myReducer', onBeforePersist: in, onBeforeRehydrate: out })`
 7. The `serialize` and `deserialize` config options have been removed
     - Use `transforms` instead
+8. Stored data is written in a new format
+    - Data stored by redux-persist v6 is still read, and is rewritten in the new format on the next write
+    - Once data is written in the new format, it cannot be read by redux-persist v6 or versions of this fork before v10, so you cannot switch back
+
+For a full list of breaking changes, check the [CHANGELOG](./CHANGELOG.md).
 
 ## Basic Usage
 Basic usage involves adding `persistReducer` and `persistStore` to your setup.

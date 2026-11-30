@@ -11,6 +11,9 @@ export function runTransforms<State>({
   direction: 'beforeHydrate' | 'beforePersist';
   state: State;
 }): State {
+  // `_persist` must stay a plain object, as `getStoredState` uses it to detect the storage format
+  if (reducerName === '_persist') return initialState;
+
   const transformFnName = direction === 'beforeHydrate' ? 'onBeforeRehydrate' : 'onBeforePersist';
   const transforms = allTransforms.filter((transform) => transform.reducerName === reducerName);
   if (!transforms.length) return initialState;
@@ -39,7 +42,7 @@ export function createTransform<
   RootState,
   /** The key of the reducer this transform is for. This needs to be specified explicitly because
    *  Typescript can't yet infer it. See https://github.com/microsoft/TypeScript/issues/26242 */
-  K extends keyof RootState,
+  K extends Exclude<keyof RootState, '_persist'>,
   /** Optional: The type of this reducer when it is in storage. If not specified, defaults to the
    *  same as the hydrated state. */
   StateFromStorageForKey = RootState[K]
@@ -48,6 +51,10 @@ export function createTransform<
   onBeforeRehydrate?: (state: StateFromStorageForKey) => RootState[K];
   onBeforePersist?: (state: RootState[K]) => StateFromStorageForKey;
 }) {
+  if (transform.reducerName === '_persist') {
+    throw new Error('redux-persist: Transforms cannot be applied to _persist');
+  }
+
   if (!transform.onBeforeRehydrate && !transform.onBeforePersist) {
     throw new Error(`redux-persist: No transform functions provided for ${String(transform.reducerName)}`);
   }

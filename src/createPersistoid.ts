@@ -17,7 +17,7 @@ export default function createPersistoid(config: PersistConfig): Persistoid {
 
   // initialize stateful values
   let lastState: Record<string, any> = {};
-  const stagedState: Record<string, any> = {};
+  const stagedState: Record<string, string> = {};
   const keysToProcess: Array<string> = [];
   let timeIterator: IntervalID | null = null;
   let writePromise: Promise<any> | null = null;
@@ -67,16 +67,19 @@ export default function createPersistoid(config: PersistConfig): Persistoid {
       allTransforms: transforms,
     });
 
-    if (transformedState !== undefined) {
-      try {
-        stagedState[key] = JSON.stringify(transformedState);
-      } catch (err) {
-        logger.error('createPersistoid: error serializing state', err);
-        throw err;
-      }
-    } else {
-      //if the transformedState is undefined, no need to persist the existing serialized content
+    let serialized: string | undefined;
+    try {
+      serialized = JSON.stringify(transformedState);
+    } catch (err) {
+      logger.error('createPersistoid: error serializing state', err);
+      throw err;
+    }
+
+    // JSON.stringify returns undefined for e.g. undefined or functions
+    if (serialized === undefined) {
       delete stagedState[key];
+    } else {
+      stagedState[key] = serialized;
     }
 
     if (keysToProcess.length === 0) {
@@ -94,12 +97,16 @@ export default function createPersistoid(config: PersistConfig): Persistoid {
 
     // Wrap in promise to allow for synchronous `setItem` calls. We create a new Promise rather than
     // just using `Promise.resolve` so errors on synchronous writes are thrown correctly.
-    writePromise = new Promise(resolve => resolve(storage.setItem(storageKey, JSON.stringify(stagedState))))
-      .catch(onWriteFail);
+    writePromise = new Promise((resolve) => {
+      // Values are already serialized, so join them into a JSON object
+      const serialized = `{${Object.keys(stagedState).map(key => `${JSON.stringify(key)}:${stagedState[key]}`).join(',')}}`;
+      return resolve(storage.setItem(storageKey, serialized));
+    }).catch(onWriteFail);
   }
 
   function passesAllowBlocklists(key: string): boolean {
-    if (allowlist && allowlist.indexOf(key) === -1 && key !== '_persist') return false;
+    if (key === '_persist') return true;
+    if (allowlist && allowlist.indexOf(key) === -1) return false;
     if (blocklist && blocklist.indexOf(key) !== -1) return false;
     return true;
   }

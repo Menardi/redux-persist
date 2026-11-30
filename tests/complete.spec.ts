@@ -108,4 +108,41 @@ describe('complete integration', () => {
     await new Promise<void>((resolve) => { persistStore(store2, null, resolve); });
     expect(store2.getState().value).toBe(27);
   });
+
+  it('rehydrates legacy stored data and rewrites it in the new format', async () => {
+    const storage = createInMemoryStorage();
+    const persistConfig = { key: 'legacy-test', version: 1, storage, timeout: 5 };
+    await storage.setItem('persist:legacy-test', JSON.stringify({
+      value: JSON.stringify(26),
+      label: JSON.stringify('count'),
+      _persist: JSON.stringify({ version: 1, rehydrated: true }),
+    }));
+
+    const counterSlice = createSlice({
+      name: 'counter',
+      initialState: { value: 0, label: '' },
+      reducers: {
+        increment: (state) => { state.value += 1; },
+      },
+    });
+
+    const store = configureStore({
+      reducer: persistReducer(persistConfig, counterSlice.reducer),
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware({ serializableCheck: { ignoredActions: ALL_PERSIST_ACTIONS } }),
+    });
+
+    let persistor!: ReturnType<typeof persistStore>;
+    await new Promise<void>((resolve) => { persistor = persistStore(store, null, resolve); });
+    expect(store.getState()).toMatchObject({ value: 26, label: 'count' });
+
+    store.dispatch(counterSlice.actions.increment());
+    await persistor.flush();
+
+    expect(JSON.parse(await storage.getItem('persist:legacy-test'))).toEqual({
+      value: 27,
+      label: 'count',
+      _persist: { version: 1, rehydrated: true },
+    });
+  });
 });

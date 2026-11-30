@@ -2,6 +2,7 @@ import { PayloadAction, Reducer, combineReducers, configureStore, createSlice } 
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import persistReducer from '../src/persistReducer';
+import { createTransform } from '../src/transforms';
 import { createInMemoryStorage } from './utils/inMemoryStorage';
 import { ALL_PERSIST_ACTIONS } from '../src/constants';
 
@@ -88,5 +89,12 @@ describe('Typescript types', () => {
 
     expect(state.plain.test).toBe(undefined);
     expect(state.rtk.isSelected).toBe(true);
+
+    type RootState = ReturnType<typeof store.getState>;
+    createTransform<RootState, 'rtk'>({ reducerName: 'rtk', onBeforePersist: (s) => s });
+    expect(() => {
+      // @ts-expect-error _persist cannot be transformed
+      createTransform<RootState, '_persist'>({ reducerName: '_persist', onBeforePersist: (s) => s });
+    }).toThrow();
   });
 });
