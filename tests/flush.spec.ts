@@ -10,7 +10,7 @@ import { createInMemoryStorage } from './utils/inMemoryStorage';
 const INCREMENT = 'INCREMENT';
 
 const initialState = { a: 0, b: 10, c: 100};
-const reducer = (state = initialState, { type }) => {
+const reducer = (state = initialState, { type }: { type: string }) => {
   if (type === INCREMENT) {
     return mapValues(state, v => v + 1);
   }

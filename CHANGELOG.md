@@ -15,6 +15,10 @@
 - **Breaking**: `_persist` can no longer be blocklisted or have transforms applied to it
   - This key is for internal use, so removing these options helps prevent accidental breaking of persistence
 
+### Fixed
+
+- Fixed a type error when passing an explicit state type to `persistReducer` with a reducer from `combineReducers`
+
 ## [9.0.0] - 2026-11-14
 
 ### Changed

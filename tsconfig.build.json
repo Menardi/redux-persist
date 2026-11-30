@@ -3,7 +3,9 @@
   "compilerOptions": {
     "noEmit": false,
     "declaration": true,
+    "rootDir": "./src",
     "outDir": "./dist",
     "declarationDir": "./dist"
-  }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

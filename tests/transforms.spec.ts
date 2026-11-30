@@ -2,11 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createTransform, runTransforms } from '../src/transforms';
 
-type TestState = {
-  counter: number;
-  user: { name: string };
-};
-
 describe('runTransform', () => {
   it('throws an error if the transform function throws an error', () => {
     const transforms = [
@@ -19,7 +14,7 @@ describe('runTransform', () => {
     ];
 
     expect(() =>
-      runTransforms<TestState, 'counter'>({
+      runTransforms({
         allTransforms: transforms,
         reducerName: 'counter',
         direction: 'beforePersist',
@@ -41,7 +36,7 @@ describe('runTransform', () => {
       },
     ];
 
-    const result = runTransforms<TestState, 'counter'>({
+    const result = runTransforms({
       allTransforms: transforms,
       reducerName: 'counter',
       direction: 'beforePersist',
@@ -65,7 +60,7 @@ describe('runTransform', () => {
     ];
 
     // Left to right: 5 * 2 = 10, then 10 + 3 = 13
-    const result = runTransforms<TestState, 'counter'>({
+    const result = runTransforms({
       allTransforms: transforms,
       reducerName: 'counter',
       direction: 'beforePersist',
@@ -88,7 +83,7 @@ describe('runTransform', () => {
     ];
 
     // Right to left: 5 + 3 = 8, then 8 * 2 = 16
-    const result = runTransforms<TestState, 'counter'>({
+    const result = runTransforms({
       allTransforms: transforms,
       reducerName: 'counter',
       direction: 'beforeHydrate',
