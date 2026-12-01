@@ -1,7 +1,7 @@
 import { spy, type SinonSpy } from 'sinon';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-import { PERSIST, REHYDRATE } from '../src/constants';
+import { PAUSE, PERSIST, REHYDRATE } from '../src/constants';
 import createMigrate from '../src/createMigrate';
 import persistReducer from '../src/persistReducer';
 import { createInMemoryStorage } from './utils/inMemoryStorage';
@@ -94,6 +94,30 @@ describe('persistReducer', () => {
     await sleep(10);
     // setItem should never have been called since persistence is paused
     expect(errorStorage.setItem.callCount).toBe(0);
+  });
+
+  it('keeps persisting after resuming from a pause for longer than the timeout', async () => {
+    const storage = createInMemoryStorage();
+    const onError = spy();
+    const testConfig = { key: 'persist-reducer-resume-test', version: 1, storage, timeout: 20, onError };
+    const baseReducer = (state: any = { count: 0 }, action: any) => {
+      if (action.type === 'INCREMENT') return { ...state, count: state.count + 1 };
+      return state;
+    };
+
+    const persistedReducer = persistReducer(testConfig, baseReducer);
+    let state = persistedReducer(undefined, { type: 'INIT' });
+    state = persistedReducer(state, { type: PERSIST, register, rehydrate });
+    await sleep(1);
+    state = persistedReducer(state, { type: REHYDRATE, key: testConfig.key, payload: rehydrate.firstCall.args[1] });
+    state = persistedReducer(state, { type: PAUSE });
+    state = persistedReducer(state, { type: PERSIST, register, rehydrate });
+    await sleep(40);
+    persistedReducer(state, { type: 'INCREMENT' });
+    await sleep(10);
+
+    expect(onError.callCount).toBe(0);
+    expect(JSON.parse(await storage.getItem('persist:persist-reducer-resume-test')).count).toBe(1);
   });
 
   it('does not rehydrate on migration error and calls onError', async () => {

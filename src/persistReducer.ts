@@ -137,15 +137,6 @@ export default function persistReducer<State, PreloadedState = any>(
             }
           };
 
-          timeout &&
-            setTimeout(() => {
-              !_sealed &&
-                _rehydrate(
-                  undefined,
-                  new Error(`redux-persist: Persist timed out for persist key "${config.key}"`),
-                );
-            }, timeout);
-
           /** PERSIST resumes if paused. */
           _paused = false;
 
@@ -170,6 +161,15 @@ export default function persistReducer<State, PreloadedState = any>(
               'redux-persist: either rehydrate or register is not a function on the PERSIST action. This can happen if the action is being replayed.',
             );
           }
+
+          timeout &&
+            setTimeout(() => {
+              !_sealed &&
+                _rehydrate(
+                  undefined,
+                  new Error(`redux-persist: Persist timed out for persist key "${config.key}"`),
+                );
+            }, timeout);
 
           action.register(config.key);
 

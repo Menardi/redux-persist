@@ -20,6 +20,7 @@
 
 - Fixed a type error when passing an explicit state type to `persistReducer` with a reducer from `combineReducers`
 - Fixed Node import issues (the library is now bundled using `tsdown`)
+- Fixed persistence only working for the timeout period after a pause and resume
 
 ## [9.0.0] - 2026-11-14
 
