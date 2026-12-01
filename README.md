@@ -91,6 +91,31 @@ const App = () => {
 };
 ```
 
+## Error handling
+
+One of the main changes from the original `redux-persist` is that if stored data cannot be loaded, we never overwrite it. Instead, we stop persisting for that key and call `onError`.
+
+Some scenarios where `onError` will be called include:
+- Reading from storage fails
+- The stored data cannot be parsed
+- A migration throws or rejects
+- Loading takes longer than `timeout`
+
+If a write to storage fails, `writeFailHandler` is called instead, and persistence continues.
+
+```ts
+const persistedReducer = persistReducer({
+  key: 'root',
+  storage: MyStorage,
+  onError: (err) => {
+    console.error(err);
+  },
+  writeFailHandler: (err) => {
+    console.error(err);
+  },
+}, rootReducer);
+```
+
 ## Storage
 
 Any storage which provides `getItem`, `setItem` and `removeItem` functions can be used for your persistor.

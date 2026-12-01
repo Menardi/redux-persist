@@ -77,7 +77,7 @@ export default function persistReducer<State, PreloadedState = any>(
     if (!config.key) throw new Error('key is required in persistor config');
     if (!config.storage) {
       throw new Error(
-        "redux-persist: config.storage is required. Try using one of the provided storage engines `import storage from 'redux-persist/lib/storage'`",
+        'redux-persist: config.storage is required. See https://github.com/menardi/redux-persist#storage for storage options',
       );
     }
 
