@@ -8,6 +8,7 @@
   - Data stored in the old format is still read, and is rewritten in the new format on the next write
   - Code which reads the stored data directly (outside of this library) will need to be updated
   - Once data is written in the new format, earlier versions cannot read it, so downgrading is not supported
+- `react` is now declared as an optional peer dependency (only needed if using `@menardi/redux-persist/integration/react`)
 
 ### Removed
 

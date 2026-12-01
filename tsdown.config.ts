@@ -5,9 +5,6 @@ export default defineConfig({
   platform: 'neutral',
   target: 'es2018',
   dts: true,
-  deps: {
-    neverBundle: ['react'],
-  },
   publint: true,
   failOnWarn: true,
 });
