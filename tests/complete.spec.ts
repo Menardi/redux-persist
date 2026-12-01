@@ -15,6 +15,7 @@ const config = {
   version: 1,
   storage: createInMemoryStorage(),
   timeout: 5,
+  onError: () => {},
 };
 
 describe('complete integration', () => {
@@ -69,6 +70,7 @@ describe('complete integration', () => {
       version: 1,
       storage,
       timeout: 5,
+      onError: () => {},
     };
 
     const counterSlice = createSlice({
@@ -111,7 +113,7 @@ describe('complete integration', () => {
 
   it('rehydrates legacy stored data and rewrites it in the new format', async () => {
     const storage = createInMemoryStorage();
-    const persistConfig = { key: 'legacy-test', version: 1, storage, timeout: 5 };
+    const persistConfig = { key: 'legacy-test', version: 1, storage, timeout: 5, onError: () => {} };
     await storage.setItem('persist:legacy-test', JSON.stringify({
       value: JSON.stringify(26),
       label: JSON.stringify('count'),

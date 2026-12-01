@@ -117,7 +117,7 @@ export default function createPersistoid(config: PersistConfig): Persistoid {
 
     logger.error(`Stopping persistence, as "${key}" could not be prepared for storage`, err);
     // `fail` can run inside a reducer during `flush`, where `onError` must not dispatch
-    setTimeout(() => config.onError?.(err));
+    setTimeout(() => config.onError(err));
   }
 
   function passesAllowBlocklists(key: string): boolean {

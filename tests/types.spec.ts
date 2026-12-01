@@ -67,6 +67,7 @@ describe('Typescript types', () => {
     const persistedReducer = persistReducer<ReturnType<typeof rootReducer>>({
       key: 'root',
       storage,
+      onError: () => {},
       transforms: [{
         reducerName: 'plain',
         onBeforePersist: (state) => {

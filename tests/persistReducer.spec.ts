@@ -16,6 +16,7 @@ const config = {
   key: 'persist-reducer-test',
   version: 1,
   storage: createInMemoryStorage(),
+  onError: () => {},
 };
 
 describe('persistReducer', () => {
@@ -268,7 +269,7 @@ describe('persistReducer', () => {
     ])('reconciles with depth limit %s -> %s', async (rehydrationDepthLimit, expectedDepth) => {
       const storage = createInMemoryStorage();
       await storage.setItem('persist:depth-test', JSON.stringify({ count: 5, _persist: { version: 1, rehydrated: true } }));
-      const testConfig = { key: 'depth-test', version: 1, storage, rehydrationDepthLimit };
+      const testConfig = { key: 'depth-test', version: 1, storage, rehydrationDepthLimit, onError: () => {} };
 
       const persistedReducer = persistReducer(testConfig, baseReducer);
       const state = persistedReducer(undefined, { type: PERSIST, register, rehydrate });
@@ -287,7 +288,7 @@ describe('persistReducer', () => {
       const storage = createInMemoryStorage();
       const stored = { display: { theme: { name: 'dark' } } };
       await storage.setItem('persist:depth-deep', JSON.stringify({ settings: stored, _persist: { version: 1, rehydrated: true } }));
-      const testConfig = { key: 'depth-deep', version: 1, storage };
+      const testConfig = { key: 'depth-deep', version: 1, storage, onError: () => {} };
 
       const persistedReducer = persistReducer(testConfig, (state: any = initialState) => state);
       const initialisedState = persistedReducer(undefined, { type: 'INIT' });
@@ -301,15 +302,21 @@ describe('persistReducer', () => {
     });
 
     it.each([0, -1, 1.5, NaN, Infinity])('throws for invalid rehydrationDepthLimit %s', rehydrationDepthLimit => {
-      const testConfig = { key: 'depth-invalid', version: 1, storage: createInMemoryStorage(), rehydrationDepthLimit };
+      const testConfig = { key: 'depth-invalid', version: 1, storage: createInMemoryStorage(), rehydrationDepthLimit, onError: () => {} };
 
       expect(() => persistReducer(testConfig, baseReducer)).toThrow('rehydrationDepthLimit must be a positive integer');
     });
 
     it('throws if the renamed rehydrationDepth option is set', () => {
-      const testConfig = { key: 'depth-renamed', version: 1, storage: createInMemoryStorage(), rehydrationDepth: 2 } as any;
+      const testConfig = { key: 'depth-renamed', version: 1, storage: createInMemoryStorage(), rehydrationDepth: 2, onError: () => {} } as any;
 
       expect(() => persistReducer(testConfig, baseReducer)).toThrow('rehydrationDepth has been renamed to config.rehydrationDepthLimit');
     });
+  });
+
+  it('throws if onError is not set', () => {
+    const testConfig = { ...config, onError: undefined };
+
+    expect(() => persistReducer(testConfig as any, emptyReducer)).toThrow('config.onError is required');
   });
 });

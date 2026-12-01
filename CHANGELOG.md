@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **Breaking**: The `onError` config option is now required, as failures to load or save data would otherwise go unnoticed in production
 - **Breaking**: Stored state is now written as plain JSON, instead of JSON containing a separately serialized string for each reducer key. This makes writes and reads faster and stored data around 20% smaller
   - Data stored in the old format is still read, and is rewritten in the new format on the next write
   - Code which reads the stored data directly (outside of this library) will need to be updated

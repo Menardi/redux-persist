@@ -99,9 +99,10 @@ export interface PersistConfig {
   timeout?: number;
   /** A callback function which is called whenever a call to the storage's `setItem` fails */
   writeFailHandler?: (err: Error) => void;
-  /** A callback function which is called if redux-persist fails to start correctly, such as a
-   *  failure in rehydration. */
-  onError?: (err: Error) => void;
+  /** Called when stored data can't be loaded, or state can't be prepared for storage. These errors
+   *  are unrecoverable without a reload. This callback should be used to either reload, or show the
+   *  user an error message. */
+  onError: (err: Error) => void;
 }
 
 export interface PersistorOptions {

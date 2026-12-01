@@ -82,6 +82,10 @@ export default function persistReducer<State, PreloadedState = any>(
       );
     }
 
+    if (typeof config.onError !== 'function') {
+      throw new Error('redux-persist: config.onError is required. See https://github.com/menardi/redux-persist#error-handling');
+    }
+
     if ('rehydrationDepth' in config) {
       throw new Error('redux-persist: config.rehydrationDepth has been renamed to config.rehydrationDepthLimit');
     }
@@ -142,7 +146,7 @@ export default function persistReducer<State, PreloadedState = any>(
             logger.error('Not rehydrating due to', err);
             _sealed = true;
             _paused = true; // stop any further redux-persist processing
-            setTimeout(() => config.onError?.(err)); // wrapped in setTimeout to ensure it breaks out of the promise
+            setTimeout(() => config.onError(err)); // wrapped in setTimeout to ensure it breaks out of the promise
           };
 
           /** PERSIST resumes if paused. */

@@ -36,6 +36,8 @@ I use this fork for my mobile apps, so my main goal is to ensure it stores data 
 8. Stored data is written in a new format
     - Data stored by redux-persist v6 is still read, and is rewritten in the new format on the next write
     - Once data is written in the new format, it cannot be read by redux-persist v6 or versions of this fork before v10, so you cannot switch back
+9. The `onError` config option is now required
+    - Without it, failures to load or save data would go unnoticed in production
 
 For a full list of breaking changes, check the [CHANGELOG](./CHANGELOG.md).
 
@@ -54,6 +56,10 @@ const rootReducer = combineReducers({
 const persistedReducer = persistReducer({
   key: 'root',
   storage: MyStorage,
+  onError: (err) => {
+    // Typically these errors are unrecoverable, and you should use this to show an error message to the user
+    console.error(err);
+  },
 }, rootReducer);
 
 export const store = configureStore({
@@ -93,13 +99,16 @@ const App = () => {
 
 ## Error handling
 
-One of the main changes from the original `redux-persist` is that if stored data cannot be loaded, we never overwrite it. Instead, we stop persisting for that key and call `onError`.
+One of the main changes from the original `redux-persist` is that if stored data cannot be loaded, we never overwrite it. Instead, we stop persisting for that key and call `onError`, which is required.
 
 Some scenarios where `onError` will be called include:
 - Reading from storage fails
 - The stored data cannot be parsed
 - A migration throws or rejects
 - Loading takes longer than `timeout`
+- State cannot be transformed or serialized for storage
+
+If loading fails, the persistor never finishes bootstrapping, so `PersistGate` will keep showing its loading state. Use `onError` to report the error and show an error screen to the user.
 
 If a write to storage fails, `writeFailHandler` is called instead, and persistence continues.
 
@@ -152,6 +161,7 @@ const rootReducer = combineReducers({
 const persistedReducer = persistReducer({
   key: 'root',
   storage: PersistCompatibleMmkv,
+  onError: (err) => console.error(err),
 }, rootReducer);
 ```
 
@@ -169,6 +179,7 @@ const rootReducer = combineReducers({
 const persistedReducer = persistReducer({
   key: 'root',
   storage: AsyncStorage,
+  onError: (err) => console.error(err),
 }, rootReducer);
 ```
 
@@ -201,6 +212,7 @@ const rootReducer = combineReducers({
 const persistedReducer = persistReducer({
   key: 'root',
   storage: PersistCompatiblePreferences,
+  onError: (err) => console.error(err),
 }, rootReducer);
 ```
 
@@ -223,6 +235,7 @@ const rootReducer = combineReducers({
 const persistedReducer = persistReducer({
   key: 'root',
   storage: localStorage,
+  onError: (err) => console.error(err),
 }, rootReducer);
 ```
 
@@ -235,6 +248,7 @@ To block specific reducers from being persisted, add them to the `blocklist` con
 const persistConfig = {
   key: 'root',
   storage: storage,
+  onError: (err) => console.error(err),
   blocklist: ['navigation'] // navigation will not be persisted
 };
 
@@ -242,6 +256,7 @@ const persistConfig = {
 const persistConfig = {
   key: 'root',
   storage: storage,
+  onError: (err) => console.error(err),
   allowlist: ['navigation'] // only navigation will be persisted
 };
 ```
@@ -280,6 +295,7 @@ const persistedReducer = persistReducer({
   key: 'root',
   version: 1,
   storage: MyStorage,
+  onError: (err) => console.error(err),
   migrate: createMigrate(migrations),
 }, rootReducer);
 
@@ -293,6 +309,7 @@ const persistedReducer = persistReducer({
   key: 'root',
   version: 1,
   storage: MyStorage,
+  onError: (err) => console.error(err),
   migrate: (state) => {
     console.log('Migration Running!')
     return Promise.resolve(state)
@@ -330,6 +347,7 @@ const SetTransform = createTransform<RootState, 'reducerWithSet'>({
 const persistedReducer = persistReducer({
   key: 'root',
   storage: MyStorage,
+  onError: (err) => console.error(err),
   transforms: [SetTransform]
 }, rootReducer);
 ```

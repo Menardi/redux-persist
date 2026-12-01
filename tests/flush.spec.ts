@@ -28,6 +28,7 @@ describe('flush', () => {
         version: 1,
         storage: memoryStorage,
         throttle: 1000,
+        onError: () => {},
       };
 
       const rootReducer = persistReducer(config, reducer);

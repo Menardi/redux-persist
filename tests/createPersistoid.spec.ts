@@ -19,6 +19,7 @@ describe('createPersistoid', () => {
       key: 'persist-reducer-test',
       version: 1,
       storage: memoryStorage,
+      onError: () => {},
     };
   });
 

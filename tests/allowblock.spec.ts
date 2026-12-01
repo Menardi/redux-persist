@@ -10,6 +10,7 @@ const config = {
   key: 'allowblock-test',
   version: 1,
   storage: memoryStorage,
+  onError: () => {},
 };
 
 describe('allowlist / blocklist', () => {
