@@ -61,29 +61,21 @@ describe('createPersistoid', () => {
     expect(setItemSpy.withArgs('persist:persist-reducer-test', '{}').calledOnce).toBe(true);
   });
 
-  it('throws when a transform errors', () => {
+  it('does not write to storage and calls onError when a transform errors', () => {
+    const onError = spy();
     const { update } = createPersistoid({
       ...config,
+      onError,
       transforms: [{
         reducerName: 'a' as const,
         onBeforePersist: () => { throw new Error('transform error'); },
       }],
     });
     update({ a: 1 });
-    expect(() => clock.tick(1)).toThrow('transform error');
-  });
-
-  it('does not write to storage after a transform error', () => {
-    const { update } = createPersistoid({
-      ...config,
-      transforms: [{
-        reducerName: 'a' as const,
-        onBeforePersist: () => { throw new Error('transform error'); },
-      }],
-    });
-    update({ a: 1 });
-    try { clock.tick(1); } catch { /* expected */ }
+    clock.tick(1);
 
     expect(setItemSpy.callCount).toBe(0);
+    expect(onError.callCount).toBe(1);
+    expect(onError.firstCall.args[0].message).toBe('transform error');
   });
 });

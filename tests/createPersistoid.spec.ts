@@ -45,13 +45,19 @@ describe('createPersistoid', () => {
     expect(setItemSpy.firstCall.args[1]).toBe('{"count":50}');
   });
 
-  it('does not write key to storage if a transform fails, but still writes successful keys', () => {
+  it('does not write any keys and stops persisting if a transform fails', () => {
+    const onError = spy();
+    let shouldThrow = true;
     const { update } = createPersistoid({
       ...config,
+      onError,
       transforms: [
         {
           reducerName: 'count',
-          onBeforePersist: () => { throw new Error('transform error'); },
+          onBeforePersist: (state: number) => {
+            if (shouldThrow) throw new Error('transform error');
+            return state;
+          },
         },
         {
           reducerName: 'name',
@@ -61,17 +67,49 @@ describe('createPersistoid', () => {
     });
 
     update({ count: 5, name: 'alice' });
-    expect(() => clock.tick(1)).toThrow('transform error');
-    // The failed 'count' key is not written, but 'name' still gets persisted
-    expect(setItemSpy.calledOnce).toBe(true);
-    expect(setItemSpy.firstCall.args[1]).toBe('{"name":"ALICE"}');
+    clock.tick(10);
+    expect(setItemSpy.called).toBe(false);
+    expect(onError.callCount).toBe(1);
+    expect(onError.firstCall.args[0].message).toBe('transform error');
+
+    shouldThrow = false;
+    update({ count: 6, name: 'bob' });
+    clock.tick(10);
+    expect(setItemSpy.called).toBe(false);
+    expect(onError.callCount).toBe(1);
   });
 
-  it('throws an error if serialization fails for a key', () => {
-    const { update } = createPersistoid(config);
+  it('does not write and calls onError if serialization fails for a key', () => {
+    const onError = spy();
+    const { update } = createPersistoid({ ...config, onError });
+
+    update({ a: BigInt(1), b: 1 });
+    clock.tick(10);
+    expect(setItemSpy.called).toBe(false);
+    expect(onError.callCount).toBe(1);
+    expect(onError.firstCall.args[0].message).toContain('BigInt');
+  });
+
+  it('does not write and calls onError if a transform returns undefined', () => {
+    const onError = spy();
+    const { update } = createPersistoid({
+      ...config,
+      onError,
+      transforms: [{ reducerName: 'count', onBeforePersist: () => undefined }],
+    });
+
+    update({ count: 5 });
+    clock.tick(10);
+    expect(setItemSpy.called).toBe(false);
+    expect(onError.callCount).toBe(1);
+    expect(onError.firstCall.args[0].message).toContain('onBeforePersist transform for "count" returned undefined');
+  });
+
+  it('rejects flush if a key cannot be prepared for storage', async () => {
+    const { update, flush } = createPersistoid(config);
 
     update({ a: BigInt(1) });
-    expect(() => clock.tick(1)).toThrow('BigInt');
+    await expect(flush()).rejects.toThrow('BigInt');
     expect(setItemSpy.called).toBe(false);
   });
 

@@ -92,6 +92,20 @@ describe('runTransform', () => {
 
     expect(result).toBe(16);
   });
+  it.each(['beforePersist', 'beforeHydrate'] as const)('throws if a transform returns undefined %s', direction => {
+    const transforms = [{ reducerName: 'counter', onBeforePersist: () => undefined, onBeforeRehydrate: () => undefined }];
+    const fnName = direction === 'beforePersist' ? 'onBeforePersist' : 'onBeforeRehydrate';
+
+    expect(() => runTransforms({ allTransforms: transforms, reducerName: 'counter', direction, state: 5 }))
+      .toThrow(`${fnName} transform for "counter" returned undefined`);
+  });
+
+  it('allows a transform to return undefined for undefined state', () => {
+    const transforms = [{ reducerName: 'counter', onBeforePersist: () => undefined }];
+
+    expect(runTransforms({ allTransforms: transforms, reducerName: 'counter', direction: 'beforePersist', state: undefined }))
+      .toBeUndefined();
+  });
 });
 
 describe('_persist', () => {

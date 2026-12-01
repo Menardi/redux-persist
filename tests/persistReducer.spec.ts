@@ -223,6 +223,11 @@ describe('persistReducer', () => {
     it('when the stored version is newer than the current version with createMigrate', async () => {
       expect(await load({ version: 2, migrate: createMigrate({ 2: s => s }) })).toContain('Stored version 3');
     });
+
+    it('when a transform returns undefined while rehydrating', async () => {
+      const transforms = [{ reducerName: 'count', onBeforeRehydrate: () => undefined }];
+      expect(await load({ transforms })).toContain('onBeforeRehydrate transform for "count" returned undefined');
+    });
   });
 
   describe('rehydrationDepthLimit', () => {

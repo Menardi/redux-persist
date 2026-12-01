@@ -20,12 +20,15 @@ export function runTransforms<State>({
 
   const reducerFn = (state: State, transform: typeof transforms[number]) => {
     const transformFn = transform[transformFnName];
+    if (!transformFn) return state;
 
-    if (transformFn) {
-      return transformFn(state);
+    const result = transformFn(state);
+    // `undefined` would be treated as missing data, removing the key from storage or state
+    if (result === undefined && state !== undefined) {
+      throw new Error(`redux-persist: ${transformFnName} transform for "${reducerName}" returned undefined`);
     }
 
-    return state;
+    return result;
   };
 
   if (direction === 'beforePersist') {

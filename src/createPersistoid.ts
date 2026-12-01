@@ -21,8 +21,11 @@ export default function createPersistoid(config: PersistConfig): Persistoid {
   const keysToProcess: Array<string> = [];
   let timeIterator: IntervalID | null = null;
   let writePromise: Promise<any> | null = null;
+  let failure: Error | null = null;
 
   const update = (state: Record<string, any>): void => {
+    if (failure) return;
+
     // add any changed keys to the queue
     Object.keys(state).forEach(key => {
       if (!passesAllowBlocklists(key)) return; // is keyspace ignored? noop
@@ -60,19 +63,17 @@ export default function createPersistoid(config: PersistConfig): Persistoid {
     }
 
     const key = keysToProcess.shift()!;
-    const transformedState = runTransforms({
-      state: lastState[key],
-      reducerName: key,
-      direction: 'beforePersist',
-      allTransforms: transforms,
-    });
-
     let serialized: string | undefined;
     try {
-      serialized = JSON.stringify(transformedState);
+      serialized = JSON.stringify(runTransforms({
+        state: lastState[key],
+        reducerName: key,
+        direction: 'beforePersist',
+        allTransforms: transforms,
+      }));
     } catch (err) {
-      logger.error('createPersistoid: error serializing state', err);
-      throw err;
+      fail(key, err);
+      return;
     }
 
     // JSON.stringify returns undefined for e.g. undefined or functions
@@ -104,6 +105,21 @@ export default function createPersistoid(config: PersistConfig): Persistoid {
     }).catch(onWriteFail);
   }
 
+  // Writing the other keys would leave this key stale or missing in storage, so stop persisting entirely
+  function fail(key: string, reason: unknown): void {
+    const err = reason instanceof Error
+      ? reason
+      : new Error(`redux-persist: Failed to prepare "${key}" for storage for persist key "${config.key}"`);
+    failure = err;
+    keysToProcess.length = 0;
+    if (timeIterator) clearInterval(timeIterator);
+    timeIterator = null;
+
+    logger.error(`Stopping persistence, as "${key}" could not be prepared for storage`, err);
+    // `fail` can run inside a reducer during `flush`, where `onError` must not dispatch
+    setTimeout(() => config.onError?.(err));
+  }
+
   function passesAllowBlocklists(key: string): boolean {
     if (key === '_persist') return true;
     if (allowlist && allowlist.indexOf(key) === -1) return false;
@@ -123,6 +139,7 @@ export default function createPersistoid(config: PersistConfig): Persistoid {
       processNextKey();
     }
 
+    if (failure) return Promise.reject(failure);
     return writePromise || Promise.resolve();
   };
 
