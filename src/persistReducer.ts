@@ -117,21 +117,18 @@ export default function persistReducer<State, PreloadedState = any>(
         case PERSIST: {
           let _sealed = false;
           const _rehydrate = (payload: any, err?: any): void => {
-            // dev warning if we are already sealed
+            // Errors are final, so a load which finishes after the timeout is ignored
             if (_sealed) {
-              logger.error(
-                `rehydrate for "${config.key}" called after timeout.`,
-                payload,
-                err,
-              );
+              logger.error(`rehydrate for "${config.key}" called after timeout, ignoring`, err);
+              return;
             }
 
-            // only rehydrate if we are not already sealed
             if (err) {
               logger.error('Not rehydrating due to', err);
+              _sealed = true;
               _paused = true; // stop any further redux-persist processing
               setTimeout(() => config.onError?.(err)); // wrapped in setTimeout to ensure it breaks out of the promise
-            } else if (!_sealed) {
+            } else {
               action.rehydrate(config.key, payload, err);
               _sealed = true;
             }

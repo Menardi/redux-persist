@@ -120,6 +120,34 @@ describe('persistReducer', () => {
     expect(JSON.parse(await storage.getItem('persist:persist-reducer-resume-test')).count).toBe(1);
   });
 
+  it.each([
+    ['resolves', () => sleep(30).then(() => JSON.stringify({ count: 5, _persist: { version: 1, rehydrated: true } }))],
+    ['rejects', () => sleep(30).then(() => Promise.reject(new Error('late storage error')))],
+  ])('ignores a load which %s after the timeout', async (_, getItem) => {
+    const storage = {
+      getItem,
+      setItem: spy(() => Promise.resolve()),
+      removeItem: () => Promise.resolve(),
+    };
+    const onError = spy();
+    const testConfig = { key: 'persist-reducer-late-test', version: 1, storage, timeout: 10, onError };
+    const baseReducer = (state: any = { count: 0 }, action: any) => {
+      if (action.type === 'INCREMENT') return { ...state, count: state.count + 1 };
+      return state;
+    };
+
+    const persistedReducer = persistReducer(testConfig, baseReducer);
+    const state = persistedReducer(undefined, { type: PERSIST, register, rehydrate });
+    await sleep(50);
+    persistedReducer(state, { type: 'INCREMENT' });
+    await sleep(10);
+
+    expect(rehydrate.callCount).toBe(0);
+    expect(onError.callCount).toBe(1);
+    expect(onError.firstCall.args[0].message).toContain('Persist timed out');
+    expect(storage.setItem.callCount).toBe(0);
+  });
+
   it('does not rehydrate on migration error and calls onError', async () => {
     const storage = createInMemoryStorage();
     // Pre-populate storage so getStoredState returns data

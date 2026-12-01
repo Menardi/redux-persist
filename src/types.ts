@@ -91,7 +91,8 @@ export interface PersistConfig {
    */
   rehydrationDepthLimit?: number;
   /** How long to wait (in milliseconds) for initial rehydration to complete. If timeout is reached,
-   *  an error will be thrown. Set to 0 to disable the timeout and wait forever.
+   *  `onError` is called and the stored data is not loaded, even if it arrives later. Set to 0 to
+   *  disable the timeout and wait forever.
    *
    *  @default 5000
    */
