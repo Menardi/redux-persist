@@ -178,7 +178,7 @@ export default function persistReducer<State, PreloadedState = any>(
           action.register(config.key);
 
           getStoredState(config)
-            .then((restoredState) => {
+            .then(async (restoredState) => {
               const state = restoredState as PersistedState;
               const storedVersion = state?._persist?.version;
               if (storedVersion !== undefined && storedVersion > version) {
@@ -187,7 +187,15 @@ export default function persistReducer<State, PreloadedState = any>(
                 );
               }
 
-              return config.migrate ? config.migrate(state, version) : state;
+              if (!config.migrate) return state;
+
+              const migratedState = await config.migrate(state, version);
+              // Rehydrating `undefined` would overwrite the stored data with initial state
+              if (state !== undefined && (typeof migratedState !== 'object' || migratedState === null)) {
+                throw new Error(`redux-persist: migrate returned ${String(migratedState)} instead of a state object for persist key "${config.key}"`);
+              }
+
+              return migratedState;
             })
             .then(_rehydrate, _fail);
 

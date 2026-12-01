@@ -1,6 +1,7 @@
 import { PayloadAction, Reducer, combineReducers, configureStore, createSlice } from '@reduxjs/toolkit';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import createMigrate from '../src/createMigrate';
 import persistReducer from '../src/persistReducer';
 import { createTransform } from '../src/transforms';
 import { createInMemoryStorage } from './utils/inMemoryStorage';
@@ -96,5 +97,16 @@ describe('Typescript types', () => {
       // @ts-expect-error _persist cannot be transformed
       createTransform<RootState, '_persist'>({ reducerName: '_persist', onBeforePersist: (s) => s });
     }).toThrow();
+  });
+
+  it('requires migrations to return a state object', () => {
+    createMigrate({
+      1: (state) => ({ ...state, added: true }),
+      2: (state: any) => state,
+      // @ts-expect-error migrations must return state
+      3: (state) => { if (!state) return state; },
+      // @ts-expect-error migrations must return state
+      4: () => undefined,
+    });
   });
 });

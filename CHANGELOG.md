@@ -10,6 +10,7 @@
   - Once data is written in the new format, earlier versions cannot read it, so downgrading is not supported
 - **Breaking**: An error is thrown when the configured `version` is a downgrade of the stored data (instead of logging and continuing)
 - **Breaking**: Any transform or serialization errors now call `onError`, instead of skipping that key and continuing writing
+- **Breaking**: `createMigrate` migrations must now return a state object, and are never called with `undefined`
 - `react` is now declared as an optional peer dependency (only needed if using `@menardi/redux-persist/integration/react`)
 
 ### Removed
@@ -25,7 +26,7 @@
 - Fixed persistence only working for the timeout period after a pause and resume
 - Fixed stored data still being rehydrated if loading finished after the timeout, after `onError` had already been called
 - Fixed stored data being overwritten with initial state if storage or a migration rejected with a falsy value (e.g. `Promise.reject()`)
-- Fixed stored data being overwritten with initial state if a transform returned `undefined`
+- Fixed stored data being overwritten with initial state if a transform or migration returned `undefined`
 - Fixed synchronous migration failures not calling `onError`
 
 ## [9.0.0] - 2026-11-14

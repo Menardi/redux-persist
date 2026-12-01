@@ -224,10 +224,30 @@ describe('persistReducer', () => {
       expect(await load({ version: 2, migrate: createMigrate({ 2: s => s }) })).toContain('Stored version 3');
     });
 
+    it.each([undefined, null, 5])('when a createMigrate migration returns %s', async (result) => {
+      const migrate = createMigrate({ 4: () => result as any });
+      expect(await load({ version: 4, migrate })).toContain(`Migration 4 returned ${String(result)} instead of a state object`);
+    });
+
+    it.each([undefined, null, 5])('when migrate resolves %s', async (result) => {
+      const migrate = () => Promise.resolve(result as any);
+      expect(await load({ migrate })).toContain(`migrate returned ${String(result)} instead of a state object`);
+    });
+
     it('when a transform returns undefined while rehydrating', async () => {
       const transforms = [{ reducerName: 'count', onBeforeRehydrate: () => undefined }];
       expect(await load({ transforms })).toContain('onBeforeRehydrate transform for "count" returned undefined');
     });
+  });
+
+  it('rehydrates when migrate resolves undefined and there is no stored state', async () => {
+    const onError = spy();
+    const testConfig = { key: 'migrate-empty-test', version: 1, storage: createInMemoryStorage(), onError, migrate: () => Promise.resolve(undefined) };
+    const persistedReducer = persistReducer(testConfig, (state: any = { count: 0 }) => state);
+    persistedReducer(undefined, { type: PERSIST, register, rehydrate });
+    await sleep(10);
+    expect(onError.callCount).toBe(0);
+    expect(rehydrate.callCount).toBe(1);
   });
 
   describe('rehydrationDepthLimit', () => {

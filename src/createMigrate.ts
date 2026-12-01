@@ -36,9 +36,14 @@ export default function createMigrate(
       .sort((a, b) => a - b);
 
     try {
-      const migratedState: PersistedState = migrationKeys.reduce((state: PersistedState, versionKey) => {
+      const migratedState = migrationKeys.reduce((state: NonNullable<PersistedState>, versionKey) => {
         logger.log(`Running migration for version ${versionKey}`);
-        return migrations[versionKey](state);
+        const result = migrations[versionKey](state);
+        if (typeof result !== 'object' || result === null) {
+          throw new Error(`redux-persist: Migration ${versionKey} returned ${String(result)} instead of a state object`);
+        }
+
+        return result;
       }, state);
       return Promise.resolve(migratedState);
     } catch (err) {

@@ -116,7 +116,7 @@ export interface Storage {
 }
 
 export interface MigrationManifest {
-  [key: string]: (state: PersistedState) => PersistedState;
+  [key: string]: (state: NonNullable<PersistedState>) => NonNullable<PersistedState>;
 }
 
 type RehydrateErrorType = any;
