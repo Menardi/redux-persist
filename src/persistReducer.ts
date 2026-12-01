@@ -180,6 +180,13 @@ export default function persistReducer<State, PreloadedState = any>(
           getStoredState(config)
             .then((restoredState) => {
               const state = restoredState as PersistedState;
+              const storedVersion = state?._persist?.version;
+              if (storedVersion !== undefined && storedVersion > version) {
+                throw new Error(
+                  `redux-persist: Stored version ${storedVersion} for persist key "${config.key}" is newer than the current version ${version}, and downgrading is not supported`,
+                );
+              }
+
               return config.migrate ? config.migrate(state, version) : state;
             })
             .then(_rehydrate, _fail);

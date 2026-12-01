@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { PAUSE, PERSIST, REHYDRATE } from '../src/constants';
 import createMigrate from '../src/createMigrate';
 import persistReducer from '../src/persistReducer';
+import type { PersistConfig } from '../src/types';
 import { createInMemoryStorage } from './utils/inMemoryStorage';
 import sleep from './utils/sleep';
 import * as autoMergeModule from '../src/stateReconciler/autoMerge';
@@ -194,6 +195,34 @@ describe('persistReducer', () => {
     expect(onError.callCount).toBe(1);
     expect(onError.firstCall.args[0].message).toContain('Stored _persist has no valid version');
     expect(await storage.getItem('persist:legacy-version-test')).toBe(stored);
+  });
+
+  describe('does not rehydrate or overwrite stored data', () => {
+    const stored = JSON.stringify({ count: 5, _persist: { version: 3, rehydrated: true } });
+
+    const load = async (overrides: Partial<PersistConfig>) => {
+      const storage = createInMemoryStorage();
+      await storage.setItem('persist:load-fail-test', stored);
+      const onError = spy();
+      const persistedReducer = persistReducer(
+        { key: 'load-fail-test', version: 3, storage, onError, ...overrides },
+        (state: any = { count: 0 }) => state,
+      );
+      persistedReducer(undefined, { type: PERSIST, register, rehydrate });
+      await sleep(10);
+      expect(rehydrate.callCount).toBe(0);
+      expect(onError.callCount).toBe(1);
+      expect(await storage.getItem('persist:load-fail-test')).toBe(stored);
+      return onError.firstCall.args[0].message;
+    };
+
+    it('when the stored version is newer than the current version', async () => {
+      expect(await load({ version: 2 })).toContain('Stored version 3 for persist key "load-fail-test" is newer than the current version 2');
+    });
+
+    it('when the stored version is newer than the current version with createMigrate', async () => {
+      expect(await load({ version: 2, migrate: createMigrate({ 2: s => s }) })).toContain('Stored version 3');
+    });
   });
 
   describe('rehydrationDepthLimit', () => {

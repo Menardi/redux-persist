@@ -25,8 +25,9 @@ export default function createMigrate(
     }
 
     if (inboundVersion > currentVersion) {
-      logger.error('Downgrading version is not supported');
-      return Promise.resolve(state);
+      return Promise.reject(new Error(
+        `redux-persist: Stored version ${inboundVersion} is newer than the current version ${currentVersion}, and downgrading is not supported`,
+      ));
     }
 
     const migrationKeys = Object.keys(migrations)
