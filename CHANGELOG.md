@@ -23,6 +23,7 @@
 - Fixed persistence only working for the timeout period after a pause and resume
 - Fixed stored data still being rehydrated if loading finished after the timeout, after `onError` had already been called
 - Fixed stored data being overwritten with initial state if storage or a migration rejected with a falsy value (e.g. `Promise.reject()`)
+- Fixed synchronous migration failures not calling `onError`
 
 ## [9.0.0] - 2026-11-14
 

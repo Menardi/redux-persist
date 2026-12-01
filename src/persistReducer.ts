@@ -14,6 +14,7 @@ import purgeStoredState from './purgeStoredState';
 import autoMerge from './stateReconciler/autoMerge';
 import {
   PersistConfig,
+  PersistedState,
   PersistState,
   Persistoid,
 } from './types';
@@ -176,24 +177,12 @@ export default function persistReducer<State, PreloadedState = any>(
 
           action.register(config.key);
 
-          getStoredState(config).then(
-            restoredState => {
-              const migrate = config.migrate || ((s: any) => Promise.resolve(s));
-              migrate(restoredState as any, version).then(
-                migratedState => {
-                  _rehydrate(migratedState);
-                },
-                migrateErr => {
-                  if (migrateErr) {
-                    logger.error('migration error', migrateErr);
-                  }
-
-                  _fail(migrateErr);
-                },
-              );
-            },
-            _fail,
-          );
+          getStoredState(config)
+            .then((restoredState) => {
+              const state = restoredState as PersistedState;
+              return config.migrate ? config.migrate(state, version) : state;
+            })
+            .then(_rehydrate, _fail);
 
           return {
             ...baseReducer(restState, action),
@@ -260,4 +249,3 @@ export default function persistReducer<State, PreloadedState = any>(
     return conditionalUpdate({ ...newState, _persist });
   };
 }
-

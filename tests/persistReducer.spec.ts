@@ -148,24 +148,29 @@ describe('persistReducer', () => {
     expect(storage.setItem.callCount).toBe(0);
   });
 
-  it('does not rehydrate on migration error and calls onError', async () => {
+  it.each(['throws', 'rejects'])('does not rehydrate and calls onError when migrate %s', async (mode) => {
     const storage = createInMemoryStorage();
     // Pre-populate storage so getStoredState returns data
     await storage.setItem('persist:persist-reducer-migrate-test', JSON.stringify({ foo: 'bar', _persist: { version: 1, rehydrated: true } }));
     const onError = spy();
+    const error = new Error('migration failed');
     const migrateConfig = {
       key: 'persist-reducer-migrate-test',
       version: 2,
       storage,
       onError,
-      migrate: () => Promise.reject(new Error('migration failed')),
+      timeout: 0,
+      migrate: () => {
+        if (mode === 'throws') throw error;
+        return Promise.reject(error);
+      },
     };
     const persistedReducer = persistReducer(migrateConfig, emptyReducer);
     persistedReducer({} as any, { type: PERSIST, register, rehydrate });
     await sleep(10);
     expect(rehydrate.callCount).toBe(0);
     expect(onError.callCount).toBe(1);
-    expect(onError.firstCall.args[0].message).toBe('migration failed');
+    expect(onError.firstCall.args[0]).toBe(error);
   });
 
   it('does not rerun migrations or write when legacy _persist has no valid version', async () => {
