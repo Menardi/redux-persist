@@ -9,6 +9,7 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "sideEffects": false,
   "repository": "menardi/redux-persist",
   "publishConfig": {
     "access": "public"
@@ -37,8 +38,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "npm run clean && tsc -p tsconfig.build.json",
-    "clean": "rimraf dist",
+    "build": "tsdown && tsc -p tests/package && node --input-type=module -e \"await import('@menardi/redux-persist')\"",
     "prepare": "husky",
     "prepublishOnly": "npm run build",
     "lint": "eslint",
@@ -56,9 +56,10 @@
     "eslint-plugin-import": "^2.32.0",
     "husky": "^9.1.7",
     "lodash": "^4.17.15",
+    "publint": "^0.3.25",
     "redux": "^5.0.1",
-    "rimraf": "^6.1.2",
     "sinon": "^21.0.1",
+    "tsdown": "^0.23.7",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.55.0",
     "vitest": "^4.0.18"
