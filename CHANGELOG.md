@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [10.0.0] - 2026-12-01
+
+This version is focused on making it harder to accidentally cause data loss, by making more scenarios throw an error instead of silently deleting or overwriting the stored data.
 
 ### Changed
 
