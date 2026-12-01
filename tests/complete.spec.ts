@@ -145,4 +145,33 @@ describe('complete integration', () => {
       _persist: { version: 1, rehydrated: true },
     });
   });
+
+  describe.each([undefined, null, 0, '', 'read failed', Object.create(null)])('when loading rejects with %o', (reason) => {
+    const stored = JSON.stringify({ count: 4200, _persist: { version: 1, rehydrated: true } });
+    const countReducer = (state = { count: 0 }, action: { type: string }) =>
+      action.type === 'INCREMENT' ? { count: state.count + 1 } : state;
+
+    it.each(['getItem', 'migrate'])('%s: calls onError and never overwrites stored data', async (source) => {
+      const storage = createInMemoryStorage();
+      await storage.setItem('persist:falsy-reject-test', stored);
+      const setItem = spy(storage, 'setItem');
+      const readStored = storage.getItem;
+      const onError = spy();
+      const reject = () => Promise.reject(reason);
+      if (source === 'getItem') storage.getItem = reject;
+      const migrate = source === 'migrate' ? reject : undefined;
+
+      const store = createStore(persistReducer({ key: 'falsy-reject-test', version: 1, storage, migrate, onError }, countReducer));
+      const persistor = persistStore(store);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      store.dispatch({ type: 'INCREMENT' });
+      await persistor.flush();
+
+      expect(persistor.getState().bootstrapped).toBe(false);
+      expect(onError.callCount).toBe(1);
+      expect(onError.firstCall.args[0]).toBeInstanceOf(Error);
+      expect(setItem.callCount).toBe(0);
+      expect(await readStored('persist:falsy-reject-test')).toBe(stored);
+    });
+  });
 });

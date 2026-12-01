@@ -116,22 +116,32 @@ export default function persistReducer<State, PreloadedState = any>(
       switch (action.type) {
         case PERSIST: {
           let _sealed = false;
-          const _rehydrate = (payload: any, err?: any): void => {
+          const _rehydrate = (payload: any): void => {
             // Errors are final, so a load which finishes after the timeout is ignored
             if (_sealed) {
-              logger.error(`rehydrate for "${config.key}" called after timeout, ignoring`, err);
+              logger.error(`rehydrate for "${config.key}" called after timeout, ignoring`);
               return;
             }
 
-            if (err) {
-              logger.error('Not rehydrating due to', err);
-              _sealed = true;
-              _paused = true; // stop any further redux-persist processing
-              setTimeout(() => config.onError?.(err)); // wrapped in setTimeout to ensure it breaks out of the promise
-            } else {
-              action.rehydrate(config.key, payload, err);
-              _sealed = true;
+            action.rehydrate(config.key, payload);
+            _sealed = true;
+          };
+
+          // Storage and migrations can reject with any value, including falsy ones like `undefined`
+          const _fail = (reason: unknown): void => {
+            if (_sealed) {
+              logger.error(`load for "${config.key}" failed after timeout, ignoring`, reason);
+              return;
             }
+
+            const detail = typeof reason === 'string' && reason ? `: ${reason}` : '';
+            const err = reason instanceof Error
+              ? reason
+              : new Error(`redux-persist: Failed to load stored state for persist key "${config.key}"${detail}`);
+            logger.error('Not rehydrating due to', err);
+            _sealed = true;
+            _paused = true; // stop any further redux-persist processing
+            setTimeout(() => config.onError?.(err)); // wrapped in setTimeout to ensure it breaks out of the promise
           };
 
           /** PERSIST resumes if paused. */
@@ -161,11 +171,7 @@ export default function persistReducer<State, PreloadedState = any>(
 
           timeout &&
             setTimeout(() => {
-              !_sealed &&
-                _rehydrate(
-                  undefined,
-                  new Error(`redux-persist: Persist timed out for persist key "${config.key}"`),
-                );
+              !_sealed && _fail(new Error(`redux-persist: Persist timed out for persist key "${config.key}"`));
             }, timeout);
 
           action.register(config.key);
@@ -182,13 +188,11 @@ export default function persistReducer<State, PreloadedState = any>(
                     logger.error('migration error', migrateErr);
                   }
 
-                  _rehydrate(undefined, migrateErr);
+                  _fail(migrateErr);
                 },
               );
             },
-            err => {
-              _rehydrate(undefined, err);
-            },
+            _fail,
           );
 
           return {
