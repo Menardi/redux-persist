@@ -12,6 +12,7 @@
 - **Breaking**: An error is thrown when the configured `version` is a downgrade of the stored data (instead of logging and continuing)
 - **Breaking**: Any transform or serialization errors now call `onError`, instead of skipping that key and continuing writing
 - **Breaking**: `createMigrate` migrations must now return a state object, and are never called with `undefined`
+- The default `timeout` is now 10 seconds (increased from 5s)
 - `react` is now declared as an optional peer dependency (only needed if using `@menardi/redux-persist/integration/react`)
 
 ### Removed

@@ -63,7 +63,7 @@ function isInternalAction(action: any): action is InternalAction {
   return action && typeof action.type === 'string' && INTERNAL_ACTION_TYPES.has(action.type);
 }
 
-const DEFAULT_TIMEOUT = 5000;
+const DEFAULT_TIMEOUT = 10000;
 /*
   @TODO add validation / handling for:
   - persisting a reducer which has nested _persist

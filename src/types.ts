@@ -94,7 +94,7 @@ export interface PersistConfig {
    *  `onError` is called and the stored data is not loaded, even if it arrives later. Set to 0 to
    *  disable the timeout and wait forever.
    *
-   *  @default 5000
+   *  @default 10000
    */
   timeout?: number;
   /** A callback function which is called whenever a call to the storage's `setItem` fails */
